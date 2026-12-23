@@ -177,6 +177,7 @@ input[type=text],input[type=number],input[type=tel],textarea{width:100%;min-heig
 <p class="err" id="err" role="alert" hidden></p>
 <div class="sum"><span id="sumtext" aria-live="polite"></span><b id="total"></b></div>
 <button type="submit" class="btn send" id="send">Reserve your table</button>
+<p style="font-size:12.5px;opacity:.75;margin-top:10px">To measure our ads, we share your booking details with Meta, with your name and phone number in scrambled form.</p>
 <p class="tiny">Your table is confirmed once our team contacts you.</p>
 </form></div>
 </div></section>
@@ -248,7 +249,9 @@ const EV={
  dinner:{name:"Christmas Eve Dinner",date:"Thu 24 Dec 2026",price:1249,slots:["7:00 PM","7:30 PM","8:00 PM","8:30 PM","9:00 PM","9:30 PM","10:00 PM"],day:Date.UTC(2026,11,24),end:Date.parse("2026-12-24T22:30:00+05:30")},
  brunch:{name:"Christmas Brunch",date:"Fri 25 Dec 2026",price:1149,slots:["12:00 PM","12:30 PM","1:00 PM","1:30 PM","2:00 PM","2:30 PM"],day:Date.UTC(2026,11,25),end:Date.parse("2026-12-25T15:00:00+05:30")}};
 const rs=n=>"₹"+n.toLocaleString("en-IN");
-const track=(e,d)=>{if(window.fbq)fbq("track",e,d)};
+const track=(e,d,o)=>{if(window.fbq)fbq("track",e,d,o)};
+const cookie=n=>(document.cookie.match("(?:^|; )"+n+"=([^;]*)")||[])[1]||"";
+const fbclid=new URLSearchParams(location.search).get("fbclid");
 const ev=()=>$("ev-brunch").checked?"brunch":"dinner";
 const guests=()=>Math.min(100,Math.max(1,parseInt($("guests").value)||1));
 const src=new URLSearchParams(location.search);
@@ -275,7 +278,7 @@ function thanks(b,saved){
   view(true);history.pushState(null,"","#thank-you");
   if(saved){track("PageView");lead(b)}
 }
-const lead=b=>track("Lead",{content_name:b.eventName,value:b.guests*EV[b.event].price,currency:"INR",num_items:b.guests});
+const lead=b=>track("Lead",{content_name:b.eventName,value:b.guests*EV[b.event].price,currency:"INR",num_items:b.guests},{eventID:b.id});
 function view(t){
   $("thanks").hidden=!t;
   for(const q of["#nav","header.hero",".meals","main","footer","#bar"])document.querySelector(q).style.display=t?"none":"";
@@ -294,7 +297,7 @@ $("form").addEventListener("submit",async e=>{
   if(!name)return fail("Please add your name.",$("guestname"));
   if(!/^[+\d\s()-]+$/.test(phone)||digits.length<10||digits.length>15)return fail("Please enter a 10-digit mobile number.",$("phone"));
   bookingId=bookingId||"CR-"+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
-  const b={id:bookingId,event:k,eventName:EV[k].name,date:EV[k].date,guests:guests(),arrival:arrival(),name,phone,note:$("note").value.trim(),website:$("website").value,
+  const b={id:bookingId,event:k,eventName:EV[k].name,date:EV[k].date,guests:guests(),arrival:arrival(),name,phone,note:$("note").value.trim(),website:$("website").value,ua:navigator.userAgent,page:location.origin+location.pathname,fbp:cookie("_fbp"),fbc:cookie("_fbc")||(fbclid?"fb.1."+Date.now()+"."+fbclid:""),
     source:["utm_source","utm_medium","utm_campaign","utm_content"].map(p=>src.get(p)||"").filter(Boolean).join(" / ").slice(0,150)};
   if(SITE.preview)return thanks(b,false);
   if(!SITE.sheetUrl)return fail("Online reservations aren't connected yet. Please call 90378 56201.");
